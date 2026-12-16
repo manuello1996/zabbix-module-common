@@ -133,6 +133,11 @@ foreach (['VMwareMonitoring' => ['zabbix-module-wmvare-monitoring', 'vmware-moni
 	check($tree->query('//a[@data-page="1"]')->length === 1, 'Last page retains first-page navigation');
 	check($tree->query('//a[@data-page="20" and @aria-current="true"]')->length === 1, 'Current page is accessible');
 	check(str_contains($html, '191 to 200 of 200'), 'Page bounds and totals');
+	foreach (defined('ZBX_STYLE_PAGER_CONTAINER')
+			? ['pager', 'pager-container', 'selected']
+			: ['table-paging', 'paging-btn-container', 'paging-selected'] as $style) {
+		check(str_contains($html, 'class="'.$style.'"'), 'Native AJAX pager class '.$style);
+	}
 	check(str_contains((string) $pager::ajax(['total' => 0, 'per_page' => 0, 'page' => 99], 'data-page'), '0 of 0'), 'Empty pager handles invalid page size');
 	$tree = xpath($pager::forTotal(99, 21, 10, new CUrl('zabbix.php?action=list&hostid=42')));
 	check($tree->query('//a[@aria-current="true"]')->item(0)->textContent === '3', 'Native pager bounds excessive page numbers');

@@ -56,10 +56,23 @@ for (const [directory, namespace] of [
 	assert.deepEqual(Array.from(context.getMenuPopupItem(base)[1].items, item => item.label),
 		['translated Item', 'translated Host', 'translated Triggers'], 'Visibility follows the native translations');
 	context.t = label => label;
-	sections[1].items.find(item => item.label === 'Item').clickCallback();
-	assert.equal(popups.at(-1).action, 'item.edit'); assert.equal(popups.at(-1).data.itemid, '99');
-	sections[1].items.find(item => item.label === 'Host').clickCallback({});
-	assert.equal(popups.at(-1).action, 'popup.host.edit'); assert.equal(popups.at(-1).data.hostid, '42');
+	const item = sections[1].items.find(entry => entry.label === 'Item');
+	const host = sections[1].items.find(entry => entry.label === 'Host');
+	if (item.url) {
+		// Zabbix 8 routes edits through the global popup manager.
+		for (const [entry, popup, field, id] of [[item, 'item.edit', 'itemid', '99'], [host, 'host.edit', 'hostid', '42']]) {
+			const params = new URL(entry.url).searchParams;
+			assert.equal(params.get('action'), 'popup');
+			assert.equal(params.get('popup'), popup);
+			assert.equal(params.get(field), id);
+		}
+	}
+	else {
+		item.clickCallback();
+		assert.equal(popups.at(-1).action, 'item.edit'); assert.equal(popups.at(-1).data.itemid, '99');
+		host.clickCallback({});
+		assert.equal(popups.at(-1).action, 'popup.host.edit'); assert.equal(popups.at(-1).data.hostid, '42');
+	}
 	page.editTrigger({triggerid: '7'}); assert.equal(popups.at(-1).action, 'trigger.edit');
 	events.get('dialogue.close')(); assert.equal(urls.at(-1), context.window.location.href);
 	events.get('dialogue.submit')({detail: {success: {title: 'Saved'}}}); assert.equal(reloads, 1);
