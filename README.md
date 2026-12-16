@@ -15,6 +15,7 @@ different unit labels, missing-value policies, search delays and storage rules.
 | `templates/LocationRows.php.in` | Group buttons, counts, indentation and descendant row visibility | VMware and NetApp main inventories |
 | `templates/SearchControl.php.in` | Complete NetApp-standard search bar: label, native input, Clear button, hint and live status | VMware tabs, Docker containers/images/graphs, NetApp and Fortinet tabs |
 | `templates/common.js.in` | Debounced input events, IME, clear/Escape/submit and nested collapse presentation | All four modules |
+| `templates/LatestValues.php.in` | Permission-scoped Item API metadata and native Zabbix history aggregation for latest values and clocks | All four modules |
 | `templates/Formatting.php.in` | Byte, duration and rate formatting | All four modules |
 | `templates/Summary.php.in` | Summary strips/cards, values, units, live IDs and optional charts/bars | All four modules, including Docker tab summaries |
 | `templates/Breadcrumbs.php.in` | Accessible breadcrumb navigation, separators and current page | All four detail views; VMware compatibility adapter |
@@ -107,6 +108,16 @@ Module-specific input styles are deliberately excluded from this component.
 The shared event handler scopes each Clear button to its own bar, including tabs
 with multiple search fields. Optional labels, status hooks and extra controls
 preserve module-specific filtering without replacing the standard presentation.
+
+## Latest item values
+
+Use `LatestValues::get($options)` for item lists with explicit output fields.
+The Item API checks permissions on every call. Only the returned IDs reach
+`Manager::History()->getAggregatedValues()` with `AGGREGATE_LAST`. Each batch
+contains up to 500 items. The collector looks back 15 minutes first and checks
+the rest of the configured history period only for missing items. Values and
+missing results are reused within the current PHP request. Single-result limits,
+binary items, previous values and nanoseconds keep the standard Item API path.
 
 ## Local layout
 
@@ -225,6 +236,7 @@ and push `main`. No remote repository is assumed or created by the module script
 
 ```text
 python -m unittest discover -s tests -p "test_*.py" -v
+php tests/latest-values.php
 php tests/formatters.php /path/to/modules
 php tests/location-rendering.php /path/to/modules /path/to/zabbix/ui
 php tests/components.php /path/to/modules /path/to/zabbix/ui
